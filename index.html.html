@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestione Biancheria Case Vacanze</title>
+    <style>
+        :root {
+            --color-primary: #2180aa;
+            --color-primary-hover: #1a6b8f;
+            --color-bg: #f9f9f7;
+            --color-surface: #ffffff;
+            --color-text: #1f2121;
+            --color-text-light: #626c7c;
+            --color-border: #d4d4d0;
+            --color-success: #22c55e;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            padding: 0;
+            line-height: 1.5;
+        }
+
+        .main-layout {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        .sidebar {
+            width: 280px;
+            background-color: var(--color-surface);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .sidebar-header {
+            padding: 20px 16px;
+            border-bottom: 2px solid var(--color-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background-color: var(--color-surface);
+            z-index: 10;
+        }
+
+        .sidebar-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .apartment-count {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .search-box {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .apartments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .apartment-item {
+            padding: 12px 16px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 150ms ease;
+            border-left: 3px solid transparent;
+            font-size: 14px;
+            background-color: transparent;
+        }
+
+        .apartment-item:hover {
+            background-color: #f0f0ec;
+            border-left-color: var(--color-primary);
+        }
+
+        .apartment-item.active {
+            background-color: rgba(33, 128, 170, 0.1);
+            color: var(--color-primary);
+            font-weight: 600;
+            border-left-color: var(--color-primary);
+        }
+
+        .add-apartment-section {
+            padding: 16px;
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-apartment-section input {
+            flex: 1;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--color-bg);
+        }
+
+        header {
+            padding: 32px;
+            background-color: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--color-text-light);
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .apartments-grid {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .apartment-card {
+            background-color: var(--color-surface);
+            border: 2px solid var(--color-border);
+            border-radius: 12px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 200ms ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 120px;
+            font-weight: 600;
+            font-size: 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .apartment-card:hover {
+            border-color: var(--color-primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 200ms ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: var(--color-surface);
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideUp 200ms ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--color-border);
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--color-text-light);
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-btn:hover {
+            color: var(--color-text);
+        }
+
+        .biancheria-item {
+            background-color: var(--color-bg);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-label {
+            font-size: 15px;
+            color: var(--color-text);
+            font-weight: 500;
+        }
+
+        .item-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .qty-btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            border-radius: 4px;
+            background-color: #e5e5e0;
+            color: var(--color-text);
+            border: none;
+            cursor: pointer;
+        }
+
+        .qty-btn:hover {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        .input-quantity {
+            width: 60px;
+            padding: 8px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .input-quantity:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(33, 128, 170, 0.1);
+        }
+
+        .add-item-section {
+            margin-top: 24px;
+            padding: 20px;
+            background-color: var(--color-bg);
+            border-radius: 12px;
+            border: 2px dashed var(--color-border);
+        }
+
+        .add-item-form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .add-item-form input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .add-item-form button {
+            padding: 10px 16px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--color-primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--color-error);
+            color: #ffffff;
+            padding: 8px 14px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        input[type="text"], input[type="number"] {
+            padding: 10px 14px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: var(--color-surface);
+            color: var(--color-text);
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(33, 128, 170, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .apartments-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                padding: 16px;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🏠 Appartamenti</h2>
+                <span class="apartment-count" id="apartmentCount">0</span>
+            </div>
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchApartment" 
+                    placeholder="Cerca appartamento..."
+                    autocomplete="off"
+                >
+            </div>
+            <div id="apartmentsList" class="apartments-list"></div>
+            <div class="add-apartment-section">
+                <input 
+                    type="text" 
+                    id="newApartmentName" 
+                    placeholder="Nuovo appartamento..."
+                    autocomplete="off"
+                >
+                <button class="btn-primary" onclick="addNewApartment()">Aggiungi</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header>
+                <h1>📦 Gestione Biancheria</h1>
+                <p class="subtitle">Clicca su un appartamento per gestire la biancheria</p>
+            </header>
+
+            <div id="apartmentsGrid" class="apartments-grid"></div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 id="modalTitle"></h2>
+                <button class="close-btn" onclick="closeModal()">✕</button>
+            </div>
+
+            <div id="biancheriaItems"></div>
+
+            <div class="add-item-section">
+                <h3 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600;">➕ Aggiungi voce personalizzata</h3>
+                <div class="add-item-form">
+                    <input 
+                        type="text" 
+                        id="newItemName" 
+                        placeholder="Nome voce (es: Accappatoi)..."
+                        autocomplete="off"
+                    >
+                    <input 
+                        type="number" 
+                        id="newItemQty" 
+                        placeholder="Qtà" 
+                        min="0"
+                        value="1"
+                        style="width: 70px;"
+                    >
+                    <button class="btn-primary" onclick="addCustomItem()">Aggiungi</button>
+                </div>
+            </div>
+
+            <div style="margin-top: 24px; display: flex; gap: 8px;">
+                <button class="btn-danger" onclick="deleteCurrentApartment()">Elimina Appartamento</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultBiancheria = {
+            'Lenzuola Matrimoniali': 2,
+            'Lenzuola Singole': 2,
+            'Teli Doccia': 3,
+            'Teli Viso': 4,
+            'Tappetini': 2,
+            'Federe': 4,
+            'Servizio Completo': 0
+        };
+
+        const predefinedApartments = [
+            "Carducci", "Lavatore", "Via Aurelia", "Tolentino", "Pigneto",
+            "Vatican Elegance", "Vatican Lux", "Vatican App", "Vatican Boutique",
+            "Caracalla", "Patio", "Banchi", "Castello", "Nouveau", "Liberty",
+            "Cartari", "Borgo 175", "Aurora", "Babuino", "Grotte",
+            "Pie di Marmo", "Panico", "Boschetto", "Sistina", "colonnelle",
+            "S.Ruffina 50", "S.cosimato 30", "Gregorio 267", "Cipro", "Giuliana",
+            "Ottaviano", "S.cosimato 63", "Rosazza", "Portuense", "Sterbini",
+            "Strozzi", "S.Angelo", "S.Basilio", "S.Ruffina 45", "Vespasiano",
+            "Serpenti", "Pirelli", "Carrozze", "Giglio", "BB Home",
+            "CDL", "Nerone", "Cesare", "Augusto", "Tolemaide", "Ferrari"
+        ];
+
+        let apartments = {};
+        let currentApartment = null;
+
+        function loadData() {
+            const saved = localStorage.getItem('apartments');
+            if (saved) {
+                apartments = JSON.parse(saved);
+            } else {
+                predefinedApartments.forEach(name => {
+                    apartments[name] = { ...defaultBiancheria };
+                });
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('apartments', JSON.stringify(apartments));
+        }
+
+        function renderGrid() {
+            const count = Object.keys(apartments).length;
+            document.getElementById('apartmentCount').textContent = count;
+
+            const searchTerm = document.getElementById('searchApartment').value.toLowerCase();
+            const filtered = Object.keys(apartments)
+                .sort()
+                .filter(name => name.toLowerCase().includes(searchTerm));
+
+            const grid = document.getElementById('apartmentsGrid');
+            grid.innerHTML = filtered.map(name => `
+                <div class="apartment-card" onclick="openModal('${name.replace(/'/g, "\\'")}')">
+                    ${name}
+                </div>
+            `).join('');
+
+            const sidebarList = document.getElementById('apartmentsList');
+            sidebarList.innerHTML = filtered.map(name => `
+                <div class="apartment-item ${currentApartment === name ? 'active' : ''}" onclick="openModal('${name.replace(/'/g, "\\'")}')">
+                    ${name}
+                </div>
+            `).join('');
+        }
+
+        function openModal(name) {
+            currentApartment = name;
+            document.getElementById('modalTitle').textContent = name;
+            renderBiancheria();
+            document.getElementById('modal').classList.add('active');
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemQty').value = '1';
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== document.getElementById('modal')) return;
+            document.getElementById('modal').classList.remove('active');
+            currentApartment = null;
+            renderGrid();
+        }
+
+        function renderBiancheria() {
+            if (!currentApartment) return;
+
+            const items = apartments[currentApartment];
+            const html = Object.keys(items).map(item => {
+                const isDefault = defaultBiancheria.hasOwnProperty(item);
+                return `
+                    <div class="biancheria-item">
+                        <span class="item-label">${item}</span>
+                        <div class="item-controls">
+                            <button class="qty-btn" onclick="updateQuantity('${item.replace(/'/g, "\\'")}', -1)">−</button>
+                            <input 
+                                type="number" 
+                                class="input-quantity" 
+                                value="${items[item]}"
+                                min="0"
+                                onchange="setQuantity('${item.replace(/'/g, "\\'")}', this.value)"
+                            >
+                            <button class="qty-btn" onclick="updateQuantity('${item.replace(/'/g, "\\'")}', 1)">+</button>
+                            ${!isDefault ? `<button class="btn-danger" onclick="removeItem('${item.replace(/'/g, "\\'")}')">✕</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('biancheriaItems').innerHTML = html;
+        }
+
+        function updateQuantity(item, delta) {
+            if (!currentApartment) return;
+            apartments[currentApartment][item] += delta;
+            if (apartments[currentApartment][item] < 0) {
+                apartments[currentApartment][item] = 0;
+            }
+            saveData();
+            renderBiancheria();
+        }
+
+        function setQuantity(item, value) {
+            if (!currentApartment) return;
+            const qty = parseInt(value) || 0;
+            apartments[currentApartment][item] = Math.max(0, qty);
+            saveData();
+            renderBiancheria();
+        }
+
+        function addCustomItem() {
+            if (!currentApartment) {
+                alert('Seleziona un appartamento');
+                return;
+            }
+
+            const nameInput = document.getElementById('newItemName');
+            const qtyInput = document.getElementById('newItemQty');
+            const itemName = nameInput.value.trim();
+            const qty = parseInt(qtyInput.value) || 1;
+
+            if (!itemName) {
+                alert('Inserisci il nome della voce');
+                return;
+            }
+
+            if (apartments[currentApartment][itemName]) {
+                alert('Questa voce esiste già');
+                return;
+            }
+
+            apartments[currentApartment][itemName] = qty;
+            saveData();
+            nameInput.value = '';
+            qtyInput.value = '1';
+            renderBiancheria();
+        }
+
+        function removeItem(itemName) {
+            if (!currentApartment) return;
+            if (confirm(`Elimina "${itemName}"?`)) {
+                delete apartments[currentApartment][itemName];
+                saveData();
+                renderBiancheria();
+            }
+        }
+
+        function addNewApartment() {
+            const input = document.getElementById('newApartmentName');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('Inserisci il nome dell\'appartamento');
+                return;
+            }
+
+            if (apartments[name]) {
+                alert('Questo appartamento esiste già');
+                return;
+            }
+
+            apartments[name] = { ...defaultBiancheria };
+            saveData();
+            input.value = '';
+            renderGrid();
+            openModal(name);
+        }
+
+        function deleteCurrentApartment() {
+            if (!currentApartment) return;
+            if (confirm(`Sei sicuro di voler eliminare "${currentApartment}"?`)) {
+                delete apartments[currentApartment];
+                currentApartment = null;
+                saveData();
+                closeModal();
+            }
+        }
+
+        document.getElementById('searchApartment').addEventListener('input', renderGrid);
+
+        document.getElementById('newApartmentName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addNewApartment();
+        });
+
+        document.getElementById('newItemName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addCustomItem();
+        });
+
+        loadData();
+        renderGrid();
+    </script>
+</body>
+</html>
